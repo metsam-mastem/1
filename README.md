@@ -8,7 +8,14 @@ Universal Development Environment built around two independent engines and a sha
 - **SOVEREIGN OS** — Android-native, offline-first personal development workspace. Its local Git implementation uses Eclipse JGit and does not require UGI's Python runtime.
 - **Integration boundaries** — provider-neutral Git capability contract and Git Bundle / standard remote exchange, without merging runtimes or private data stores.
 
-## Current evidence (2026-11-02)
+## Latest Android verification — 2026-12-08
+
+- CI reliability PR [#3](https://github.com/metsam-mastem/1/pull/3) merged to `main` at `1b15b2c3953362dc77af004c9e9eeb5d02f58b3c`.
+- Exact PR-head run [#48150786038](https://github.com/metsam-mastem/1/actions/runs/48150786038) passed JDK 17 setup, Android 17 preview SDK installation, retrying Gradle 9.5.0 download with SHA-256 verification, dependency resolution, unit tests and Debug APK assembly.
+- Post-merge mainline run [#48151610903](https://github.com/metsam-mastem/1/actions/runs/48151610903) also passed.
+- This is CI/debug-build evidence only. Physical-device installation, release signing and production distribution remain NOT RUN.
+
+## Historical evidence (2026-11-02)
 
 - **SOVEREIGN OS Android CI: PASS.** GitHub Actions run [#41373586476](https://github.com/metsam-mastem/1/actions/runs/41373586476) completed successfully. JDK 17, Android SDK 36, Gradle 8.13; 36/36 Debug unit tests and 36/36 Release unit tests passed; `:app:assembleDebug` passed. The workflow artifact contains the APK and HTML test reports.
 - **Debug APK:** `app-debug.apk`, 61,512,310 bytes. SHA-256: `ade43ee4f807c232e81224f45299437b9f228b13ab0f6212b7d1bef48353da59`. This is a CI debug build, not a production/release-signed APK. No physical-device installation has been verified.
