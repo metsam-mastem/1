@@ -371,4 +371,30 @@ class PageCrawler:
                                  "max_page_bytes": self.max_page_bytes, "request_delay_seconds": self.delay_seconds},
                       "run_stats": self.stats, "pages_processed_this_slice": processed,
                       "queued_remaining": remaining, "interrupted": interrupted,
-                      "database": str(self.dat
+                      "database": str(self.database)}
+            (self.output / "page-crawl-run.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            return report
+        finally:
+            self.db.close()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database", type=Path, default=Path("build/hf-atlas/hf_atlas.sqlite3"))
+    parser.add_argument("--output", type=Path, default=Path("build/hf-atlas"))
+    parser.add_argument("--max-pages-per-slice", type=int, default=5000)
+    parser.add_argument("--max-runtime-seconds", type=int, default=9000)
+    parser.add_argument("--delay-seconds", type=float, default=1.0)
+    parser.add_argument("--max-page-bytes", type=int, default=5_000_000)
+    args = parser.parse_args(argv)
+    if args.max_pages_per_slice < 1 or args.max_runtime_seconds < 0 or args.delay_seconds < 0.5 or args.max_page_bytes < 1024:
+        parser.error("invalid limits: pages/bytes must be positive, delay >= 0.5s, runtime non-negative")
+    report = PageCrawler(args.database, args.output, args.max_pages_per_slice, args.max_runtime_seconds,
+                         args.delay_seconds, args.max_page_bytes).run()
+    print(json.dumps({"run_stats": report["run_stats"], "queued_remaining": report["queued_remaining"],
+                      "interrupted": report["interrupted"]}, indent=2))
+    return 0 if report["interrupted"] else (1 if report["run_stats"]["failed"] else 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
