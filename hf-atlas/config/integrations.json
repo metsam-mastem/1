@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "integration_id": "HF-ATLAS-JARYAN-WORKER-001",
+  "purpose": "Reuse the completed allowlisted Hugging Face ecosystem source-acquisition run without repeating its downloads.",
+  "source": {
+    "repository": "metsam-mastem/Jaryan-OS",
+    "worker_path": "scripts/huggingface_resource_worker.py",
+    "catalog_path": "integrations/huggingface/registry/tool-catalog.json",
+    "pull_request": 371,
+    "merge_commit": "2bd46495955eb283a866a2f31f9d2053288b18a5"
+  },
+  "acquisition_evidence": {
+    "workflow_run_id": 50664089430,
+    "workflow_name": "Hugging Face Initial Source Acquisition",
+    "run_status": "completed",
+    "run_conclusion": "success",
+    "allowlist_count": 16,
+    "artifact_id": 17381751580,
+    "artifact_name": "ekta-huggingface-tool-sources-initial-1",
+    "artifact_size_bytes": 294652557,
+    "artifact_sha256": "098ff62db662e39fe8623bb313be1d4b70709d0213ab4b9df8f74eed71f51b12",
+    "artifact_expires_at": "2027-01-03T18:37:15Z",
+    "artifact_url": "https://github.com/metsam-mastem/Jaryan-OS/actions/runs/50664089430"
+  },
+  "reuse_policy": {
+    "redownload_existing_allowlist": false,
+    "copy_artifact_into_this_repository": false,
+    "treat_artifact_as_temporary_evidence": true,
+    "verify_sha256_before_import": true,
+    "execute_acquired_source": false
+  }
+}
