@@ -65,7 +65,9 @@ jobs:
           if [ "$HALF_SECONDS" -lt 1 ]; then HALF_SECONDS=1; fi
           ARGS=(--output build/hf-atlas --max-runtime-seconds "$HALF_SECONDS" --verbose)
           if [ "${{ inputs.download_text }}" = "true" ]; then ARGS+=(--download-text); fi
-          python -m hf_atlas.crawler "${ARGS[@]}"
+          HUB_STATUS=0
+          python -m hf_atlas.crawler "${ARGS[@]}" || HUB_STATUS=$?
+          if [ "$HUB_STATUS" -gt 1 ]; then exit "$HUB_STATUS"; fi
           python -m hf_atlas.pages --database build/hf-atlas/hf_atlas.sqlite3 --output build/hf-atlas --max-pages-per-slice 5000 --max-runtime-seconds "$HALF_SECONDS" --delay-seconds 1.0
           CONTINUE=$(python -c "import json; h=json.load(open('build/hf-atlas/latest-run.json')); p=json.load(open('build/hf-atlas/page-crawl-run.json')); print(str(h.get('interrupted_by_time_budget',False) or p.get('interrupted',False)).lower())")
           echo "continue=$CONTINUE" >> "$GITHUB_OUTPUT"
