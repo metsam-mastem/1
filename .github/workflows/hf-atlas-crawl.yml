@@ -47,7 +47,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: build/hf-atlas/hf_atlas.sqlite3*
-          key: hf-atlas-state-\${{ github.run_id }}
+          key: hf-atlas-state-${{ github.run_id }}
           restore-keys: |
             hf-atlas-state-
       - name: Install crawler
@@ -58,10 +58,10 @@ jobs:
         if: github.event_name != 'pull_request'
         id: crawl
         env:
-          HF_TOKEN: \${{ secrets.HF_READ_TOKEN }}
+          HF_TOKEN: ${{ secrets.HF_READ_TOKEN }}
         run: |
-          ARGS=(--output build/hf-atlas --max-runtime-seconds "\${{ inputs.max_runtime_seconds || '20000' }}" --verbose)
-          if [ "\${{ inputs.download_text }}" = "true" ]; then ARGS+=(--download-text); fi
+          ARGS=(--output build/hf-atlas --max-runtime-seconds "${{ inputs.max_runtime_seconds || '20000' }}" --verbose)
+          if [ "${{ inputs.download_text }}" = "true" ]; then ARGS+=(--download-text); fi
           python -m hf_atlas.crawler "\${ARGS[@]}"
           CONTINUE=$(python -c "import json; print(str(json.load(open('build/hf-atlas/latest-run.json'))['interrupted_by_time_budget']).lower())")
           echo "continue=$CONTINUE" >> "$GITHUB_OUTPUT"
@@ -70,7 +70,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: build/hf-atlas/hf_atlas.sqlite3*
-          key: hf-atlas-state-\${{ github.run_id }}
+          key: hf-atlas-state-${{ github.run_id }}
       - name: Upload crawl state and evidence
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
@@ -82,5 +82,5 @@ jobs:
       - name: Queue next crawl slice when time budget is reached
         if: success() && github.event_name != 'pull_request' && steps.crawl.outputs.continue == 'true'
         env:
-          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run hf-atlas-crawl.yml --ref "\${GITHUB_REF_NAME}" -f max_runtime_seconds=20000 -f download_text="\${{ inputs.download_text || 'false' }}"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run hf-atlas-crawl.yml --ref "\${GITHUB_REF_NAME}" -f max_runtime_seconds=20000 -f download_text="${{ inputs.download_text || 'false' }}"
