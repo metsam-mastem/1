@@ -54,16 +54,20 @@ jobs:
         run: python -m pip install -e ./hf-atlas
       - name: Run unit tests
         run: PYTHONPATH=hf-atlas/src python -m unittest discover -s hf-atlas/tests -v
-      - name: Run resumable catalogue and repository-tree crawl
+      - name: Run Hub inventory and page crawler
         if: github.event_name != 'pull_request'
         id: crawl
         env:
           HF_TOKEN: ${{ secrets.HF_READ_TOKEN }}
         run: |
-          ARGS=(--output build/hf-atlas --max-runtime-seconds "${{ inputs.max_runtime_seconds || '20000' }}" --verbose)
+          SLICE_SECONDS="${{ inputs.max_runtime_seconds || '20000' }}"
+          HALF_SECONDS=$((SLICE_SECONDS / 2))
+          if [ "$HALF_SECONDS" -lt 1 ]; then HALF_SECONDS=1; fi
+          ARGS=(--output build/hf-atlas --max-runtime-seconds "$HALF_SECONDS" --verbose)
           if [ "${{ inputs.download_text }}" = "true" ]; then ARGS+=(--download-text); fi
           python -m hf_atlas.crawler "${ARGS[@]}"
-          CONTINUE=$(python -c "import json; print(str(json.load(open('build/hf-atlas/latest-run.json'))['interrupted_by_time_budget']).lower())")
+          python -m hf_atlas.pages --database build/hf-atlas/hf_atlas.sqlite3 --output build/hf-atlas --max-pages-per-slice 5000 --max-runtime-seconds "$HALF_SECONDS" --delay-seconds 1.0
+          CONTINUE=$(python -c "import json; h=json.load(open('build/hf-atlas/latest-run.json')); p=json.load(open('build/hf-atlas/page-crawl-run.json')); print(str(h.get('interrupted_by_time_budget',False) or p.get('interrupted',False)).lower())")
           echo "continue=$CONTINUE" >> "$GITHUB_OUTPUT"
       - name: Save resumable database cache
         if: always() && github.event_name != 'pull_request' && hashFiles('build/hf-atlas/hf_atlas.sqlite3') != ''
@@ -79,7 +83,7 @@ jobs:
           path: build/hf-atlas/
           if-no-files-found: warn
           retention-days: 30
-      - name: Queue next crawl slice when time budget is reached
+      - name: Queue next crawl slice when work remains
         if: success() && github.event_name != 'pull_request' && steps.crawl.outputs.continue == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
