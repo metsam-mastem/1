@@ -4,7 +4,7 @@ Resumable, metadata-first inventory and audit ingestion for the public Hugging F
 
 ## Scope in v0.1
 
-- Enumerate public Hub models, datasets, Spaces, collections and papers using supported \`huggingface_hub\` client methods.
+- Enumerate public Hub models, datasets, Spaces, collections and papers using supported `huggingface_hub` client methods.
 - Persist resource metadata, repository tree entries, revisions, file sizes and LFS metadata in SQLite.
 - Resume safely: unchanged completed resources are skipped, changed revisions are refreshed, and failed/partial resources are retried; each resource and file batch is committed incrementally.
 - Optionally download small text/source/configuration files from repositories, hash them with SHA-256, and preserve existing local files by default.
@@ -13,82 +13,82 @@ Resumable, metadata-first inventory and audit ingestion for the public Hugging F
 
 ## Existing EKTA source-acquisition worker
 
-HF-ATLAS does not replace the allowlisted source worker already maintained in \`metsam-mastem/Jaryan-OS\`:
-- Worker: \`scripts/huggingface_resource_worker.py\`
-- Catalog: \`integrations/huggingface/registry/tool-catalog.json\`
-- Merged change: PR #371, merge commit \`2bd46495955eb283a866a2f31f9d2053288b18a5\`
-- Verified acquisition run: \`50664089430\`, completed successfully; 16-entry allowlist.
-- Evidence artifact: \`17381751580\`, 294,652,557 bytes, SHA-256 \`098ff62db662e39fe8623bb313be1d4b70709d0213ab4b9df8f74eed71f51b12\`.
+HF-ATLAS does not replace the allowlisted source worker already maintained in `metsam-mastem/Jaryan-OS`:
+- Worker: `scripts/huggingface_resource_worker.py`
+- Catalog: `integrations/huggingface/registry/tool-catalog.json`
+- Merged change: PR #371, merge commit `2bd46495955eb283a866a2f31f9d2053288b18a5`
+- Verified acquisition run: `50664089430`, completed successfully; 16-entry allowlist.
+- Evidence artifact: `17381751580`, 294,652,557 bytes, SHA-256 `098ff62db662e39fe8623bb313be1d4b70709d0213ab4b9df8f74eed71f51b12`.
 
-The run/artifact reference is also recorded in \`config/integrations.json\`. The artifact is temporary and is not copied into this repository. HF-ATLAS focuses on the Hub catalogue and repository inventory; the existing worker remains responsible for its curated GitHub source snapshots.
+The run/artifact reference is also recorded in `config/integrations.json`. The artifact is temporary and is not copied into this repository. HF-ATLAS focuses on the Hub catalogue and repository inventory; the existing worker remains responsible for its curated GitHub source snapshots.
 
 ## Explicit boundaries
 
 - “Whole Hugging Face” means all resources exposed through the public Hub catalogue APIs for the supported resource types, subject to API visibility, pagination, rate limits and access restrictions. It does not mean every web page, private resource, gated file, discussion, user profile, or every third-party website linked from the Hub.
 - v0.1 catalogues models, datasets, Spaces, collections and papers. Organization/user directories, discussions, documentation pages, external links and the full Space web-page DOM are separate discovery adapters planned for later releases. Collections and papers are metadata-only in this release.
 - Model weights, dataset payloads, checkpoints, archives and other large binary objects are not downloaded by default.
-- \`--download-text\` is opt-in and limited by file extension and byte size. Downloaded code is never executed.
+- `--download-text` is opt-in and limited by file extension and byte size. Downloaded code is never executed.
 - The crawler does not bypass authentication, gating, robots policies, rate limits or access controls.
 - GitHub Actions artifacts expire; download the SQLite database and evidence bundle to durable storage for long-term retention.
 
 ## Install
 
-\`\`\`bash
+```bash
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install -e '.[test]'
-\`\`\`
+```
 
-Optional authentication uses a read-only Hugging Face token in \`HF_TOKEN\`. Public catalogue crawling can run without a token, but authentication may improve access to metadata and rate limits.
+Optional authentication uses a read-only Hugging Face token in `HF_TOKEN`. Public catalogue crawling can run without a token, but authentication may improve access to metadata and rate limits.
 
 ## Run
 
 Metadata plus recursive repository-tree inventory:
 
-\`\`\`bash
+```bash
 hf-atlas --output build/hf-atlas --verbose
-\`\`\`
+```
 
 Small text/source file acquisition (opt-in):
 
-\`\`\`bash
+```bash
 HF_TOKEN=hf_read_only_token hf-atlas --output build/hf-atlas --download-text --max-text-bytes 1000000
-\`\`\`
+```
 
 Bounded test run:
 
-\`\`\`bash
+```bash
 hf-atlas --output build/hf-atlas-smoke --limit-per-kind 25 --max-runtime-seconds 900
-\`\`\`
+```
 
 Metadata-only run:
 
-\`\`\`bash
+```bash
 hf-atlas --output build/hf-atlas-meta --metadata-only
-\`\`\`
+```
 
 Run tests:
 
-\`\`\`bash
+```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
-\`\`\`
+```
 
 ## Output
 
-- \`hf_atlas.sqlite3\`: normalized resource, file, checkpoint and error tables.
-- \`latest-run.json\`: machine-readable run summary.
-- \`resources.jsonl\`, \`repository-files.jsonl\`, \`errors.jsonl\`: portable audit exports.
-- \`raw-text/\`: opt-in, size-limited source/document snapshots.
+- `hf_atlas.sqlite3`: normalized resource, file, checkpoint and error tables.
+- `latest-run.json`: machine-readable run summary.
+- `resources.jsonl`, `repository-files.jsonl`, `errors.jsonl`: portable audit exports.
+- `raw-text/`: opt-in, size-limited source/document snapshots.
 
 The database is the durable crawl ledger. Keep it between runs to resume; do not delete it unless a full recrawl is intended.
 
 ## Operational behavior
 
-The crawler walks supported Hub repository listings through the official client iterators, which handle cursor pagination. Collection and paper listing APIs have their own pagination/limit semantics and are recorded as metadata-only resources. On restart it re-enumerates listings and skips unchanged completed resources; partially scanned repository trees resume by skipping file paths already recorded for the same revision. A per-run file cap and runtime budget cause the GitHub Actions workflow to queue another slice. \`--max-runtime-seconds\` allows hosted jobs to stop cleanly; a later run resumes from the SQLite inventory and Actions cache. For large-scale production crawling, use a persistent runner/volume and conservative concurrency (v0.1 is intentionally sequential).
+The crawler walks supported Hub repository listings through the official client iterators, which handle cursor pagination. Collection and paper listing APIs have their own pagination/limit semantics and are recorded as metadata-only resources. On restart it re-enumerates listings and skips unchanged completed resources; partially scanned repository trees resume by skipping file paths already recorded for the same revision. A per-run file cap and runtime budget cause the GitHub Actions workflow to queue another slice. `--max-runtime-seconds` allows hosted jobs to stop cleanly; a later run resumes from the SQLite inventory and Actions cache. For large-scale production crawling, use a persistent runner/volume and conservative concurrency (v0.1 is intentionally sequential).
 
 ## Status semantics
 
-\`DISCOVERED\`, \`CRAWLED\`, \`PARTIAL\`, \`METADATA_ONLY\`, \`FAILED\`. File content status: \`METADATA_ONLY\`, \`SAVED\`, \`UNCHANGED\`, \`CHANGED_NOT_OVERWRITTEN\`, \`DOWNLOAD_FAILED\`.
+`DISCOVERED`, `CRAWLED`, `PARTIAL`, `METADATA_ONLY`, `FAILED`. File content status: `METADATA_ONLY`, `SAVED`, `UNCHANGED`, `CHANGED_NOT_OVERWRITTEN`, `DOWNLOAD_FAILED`.
 
 ## Security
 
