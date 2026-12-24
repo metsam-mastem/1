@@ -1,4 +1,3 @@
-import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,6 +29,7 @@ class PageCrawlerIntegrationTests(unittest.TestCase):
             self.assertEqual(report["queued_remaining"], 0)
             self.assertTrue((output / "web-pages.jsonl").exists())
             self.assertTrue((output / "web-links.jsonl").exists())
+            import json
             rows = [json.loads(line) for line in (output / "web-pages.jsonl").read_text().splitlines()]
             self.assertEqual(rows[0]["title"], "Models")
 
