@@ -62,7 +62,7 @@ jobs:
         run: |
           ARGS=(--output build/hf-atlas --max-runtime-seconds "${{ inputs.max_runtime_seconds || '20000' }}" --verbose)
           if [ "${{ inputs.download_text }}" = "true" ]; then ARGS+=(--download-text); fi
-          python -m hf_atlas.crawler "\${ARGS[@]}"
+          python -m hf_atlas.crawler "${ARGS[@]}"
           CONTINUE=$(python -c "import json; print(str(json.load(open('build/hf-atlas/latest-run.json'))['interrupted_by_time_budget']).lower())")
           echo "continue=$CONTINUE" >> "$GITHUB_OUTPUT"
       - name: Save resumable database cache
@@ -83,4 +83,4 @@ jobs:
         if: success() && github.event_name != 'pull_request' && steps.crawl.outputs.continue == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run hf-atlas-crawl.yml --ref "\${GITHUB_REF_NAME}" -f max_runtime_seconds=20000 -f download_text="${{ inputs.download_text || 'false' }}"
+        run: gh workflow run hf-atlas-crawl.yml --ref "${GITHUB_REF_NAME}" -f max_runtime_seconds=20000 -f download_text="${{ inputs.download_text || 'false' }}"
