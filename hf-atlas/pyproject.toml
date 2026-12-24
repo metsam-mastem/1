@@ -15,6 +15,7 @@ test = ["pytest>=8"]
 
 [project.scripts]
 hf-atlas = "hf_atlas.crawler:main"
+hf-atlas-pages = "hf_atlas.pages:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
